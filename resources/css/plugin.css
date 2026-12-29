@@ -286,6 +286,11 @@
 .characterListSymbol {
     display: inline-block;
     font-size:2em;
+    font-family: inherit;
+    color: inherit;
+    background: transparent;
+    padding: 0;
+    border: 0;
     width: 51px;
     height: 51px;
     line-height: 52px;

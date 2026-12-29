@@ -102,7 +102,20 @@ InsertFromMenuAction.prototype.createCharPickerDialog_ = function () {
   var cD = goog.dom.createDom;
   if (!this.foundByNameList_) {
     this.nameInput_ = getNameInput();
-    this.foundByNameList_ = cD('div', { id: 'foundByNameList', tabIndex: 0, role: 'grid' });
+    this.foundByNameList_ = cD('div', { id: 'foundByNameList', role: 'grid',
+      'aria-label': tr(msgs.SEARCH_RESULTS_), 'aria-describedby': 'charpicker-grid-instructions' });
+    this.foundByNameResizeObserver_ = new ResizeObserver(goog.bind(this.updateResultRows_, this));
+    this.foundByNameResizeObserver_.observe(this.foundByNameList_);
+    this.foundByNameNavigation_ = new GridKeyboardNavigation(this.foundByNameList_, 'characterListSymbol', {
+      // The focus stays on the result, so more characters can be added from the keyboard.
+      onActivate: function (target) {
+        var selectedCharsInput = addCharToBeInserted(target);
+        announceCharPickerStatus(
+          tr(msgs.CHARACTER_ADDED_).replace('{$NAME}', target.getAttribute('data-symbol-name') || target.textContent) +
+          '. ' + tr(msgs.SELECTED_CHARACTERS_) + ' ' + selectedCharsInput.value);
+      },
+      onFocus: updateCharPreviewInternal
+    });
 
     var tabBarClasses = 'goog-tab-bar goog-tab-bar-top';
     if (! this.isCategoriesTabEnabled()) {
@@ -120,6 +133,8 @@ InsertFromMenuAction.prototype.createCharPickerDialog_ = function () {
             cD('label', { for: 'searchName', style: 'white-space: nowrap' }, tr(msgs.NAME_OF_CHARACTER_)),
             this.nameInput_
           ),
+          cD('div', { id: 'charpicker-grid-instructions', className: 'charp-visually-hidden' },
+            tr(msgs.SEARCH_RESULTS_INSTRUCTIONS_)),
           this.foundByNameList_,
           cD('div', { id: 'previewCharacterDetails'})
         ),
@@ -160,12 +175,25 @@ InsertFromMenuAction.prototype.createCharPickerDialog_ = function () {
     readOnlyInput.scrollTop = readOnlyInput.scrollHeight;
     goog.events.listen(removeLastCharButton, gEvents.CLICK, function(){
       readOnlyInput.value = '';
-      charsToBeInserted.pop();
+      var removedChar = charsToBeInserted.pop();
       for(var char of charsToBeInserted){
         readOnlyInput.value += char;
       }
-      readOnlyInput.focus();
+      // The focus stays on the button, so it can be pressed again. Tell screen readers what changed.
+      if (removedChar) {
+        var removedTitle = charsToBeInsertedTitles['\'' + removedChar + '\''] || removedChar;
+        announceCharPickerStatus(
+          tr(msgs.CHARACTER_REMOVED_).replace('{$NAME}', removedTitle) +
+          '. ' + tr(msgs.SELECTED_CHARACTERS_) + ' ' + readOnlyInput.value);
+      }
     });
+    // Not visible, read by screen readers when its text changes.
+    goog.dom.appendChild(dialog.getElement(), cD('div', {
+      id: charPickerStatusId,
+      className: 'charp-visually-hidden',
+      role: 'status',
+      'aria-live': 'polite'
+    }));
     this.readOnlyInput_ = readOnlyInput;
   }
 };
@@ -286,6 +314,7 @@ InsertFromMenuAction.prototype.afterSearchByName_ = function(charSearchSpinner, 
   charSearchSpinner.hide();
   if (results.length === 0) {
     absPosChild.textContent = tr(msgs.NO_RESULTS_FOUND_);
+    announceCharPickerStatus(tr(msgs.NO_RESULTS_FOUND_));
     try {
       localStorage.removeItem(this.lastCharacterSearchItemName_);
     } catch (e) {
@@ -293,6 +322,7 @@ InsertFromMenuAction.prototype.afterSearchByName_ = function(charSearchSpinner, 
     }
   } else {
     this.refreshSymbols_(results);
+    announceCharPickerStatus(tr(msgs.CHARACTERS_FOUND_).replace('{$COUNT}', results.length));
     try {
       localStorage.setItem(this.lastCharacterSearchItemName_, this.nameInput_.value);
     } catch (e) {
@@ -307,8 +337,47 @@ InsertFromMenuAction.prototype.afterSearchByName_ = function(charSearchSpinner, 
  */
 InsertFromMenuAction.prototype.refreshSymbols_ = function (results) {
   goog.dom.removeChildren(this.foundByNameList_);
+  var row = goog.dom.createDom('div', { role: 'row', style: 'display: contents' });
+  this.foundByNameList_.appendChild(row);
   for (var i = 0; i < results.length; i++) {
-    this.renderSymbolCard_(this.foundByNameList_, results[i].code, results[i].name);
+    this.renderSymbolCard_(row, results[i].code, results[i].name);
+  }
+  this.updateResultRows_();
+  this.foundByNameNavigation_.refresh();
+};
+
+/** @private */
+InsertFromMenuAction.prototype.updateResultRows_ = function () {
+  var buttons = Array.prototype.slice.call(this.foundByNameList_.getElementsByClassName('characterListSymbol'));
+  if (!buttons.length || !this.foundByNameList_.clientWidth) {
+    return;
+  }
+  var rows = [];
+  buttons.forEach(function (button) {
+    var top = button.getBoundingClientRect().top;
+    if (!rows.length || rows[rows.length - 1].top !== top) {
+      rows.push({ top: top, cells: [] });
+    }
+    rows[rows.length - 1].cells.push(button.parentElement);
+  });
+  var currentRows = this.foundByNameList_.children;
+  if (rows.length === currentRows.length && rows.every(function (row, index) {
+    return row.cells.every(function (cell) { return cell.parentElement === currentRows[index]; });
+  })) {
+    return;
+  }
+  var focused = document.activeElement;
+  var restoreFocus = buttons.indexOf(focused) !== -1;
+  var fragment = document.createDocumentFragment();
+  rows.forEach(function (row) {
+    var rowElement = goog.dom.createDom('div', { role: 'row', style: 'display: contents' });
+    row.cells.forEach(function (cell) { rowElement.appendChild(cell); });
+    fragment.appendChild(rowElement);
+  });
+  goog.dom.removeChildren(this.foundByNameList_);
+  this.foundByNameList_.appendChild(fragment);
+  if (restoreFocus) {
+    focused.focus();
   }
 };
 
@@ -320,13 +389,18 @@ InsertFromMenuAction.prototype.refreshSymbols_ = function (results) {
  * @private
  */
 InsertFromMenuAction.prototype.renderSymbolCard_ = function (container, code, charName) {
-  container.appendChild(goog.dom.createDom('div', {
+  var symbolName = this.formatCharName_(charName);
+  var cell = goog.dom.createDom('div', { role: 'gridcell', style: 'display: inline-block; vertical-align: top' });
+  cell.appendChild(goog.dom.createDom('button', {
       className: 'characterListSymbol',
-      'data-symbol-name': this.formatCharName_(charName),
+      type: 'button',
+      'aria-label': symbolName + ', U+' + code.toUpperCase(),
+      'data-symbol-name': symbolName,
       'data-symbol-hexcode': code
     },
     String.fromCodePoint(parseInt(code, 16))
   ));
+  container.appendChild(cell);
 };
 
 /**
@@ -398,6 +472,7 @@ InsertFromMenuAction.prototype.getDialog = function() {
 
 /** @override */
 InsertFromMenuAction.prototype.dispose = function() {
+  this.foundByNameResizeObserver_ && this.foundByNameResizeObserver_.disconnect();
   this.dialog_ && this.dialog_.dispose();
   this.csmenu_ && this.csmenu_.dispose();
 };
