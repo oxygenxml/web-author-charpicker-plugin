@@ -332,11 +332,23 @@ InsertFromMenuAction.prototype.afterSearchByName_ = function(charSearchSpinner, 
 };
 
 /**
+ * Remove the "find by name" results. If one of them has the focus, move it to the search input,
+ * otherwise the focus would be lost outside the dialog.
+ * @private
+ */
+InsertFromMenuAction.prototype.clearResults_ = function () {
+  if (this.foundByNameList_.contains(document.activeElement)) {
+    this.nameInput_.focus();
+  }
+  goog.dom.removeChildren(this.foundByNameList_);
+};
+
+/**
  * Add symbol elements to the "find by name" results container.
  * @param {Array<{code: string, name: string}>} results The search results, best match first.
  */
 InsertFromMenuAction.prototype.refreshSymbols_ = function (results) {
-  goog.dom.removeChildren(this.foundByNameList_);
+  this.clearResults_();
   var row = goog.dom.createDom('div', { role: 'row', style: 'display: contents' });
   this.foundByNameList_.appendChild(row);
   for (var i = 0; i < results.length; i++) {
@@ -439,7 +451,7 @@ InsertFromMenuAction.prototype.findCharByName_ = function () {
   var searchBox = this.dialog_.getElement().querySelector('#searchName');
   searchBox.removeAttribute('placeholder');
   // clear boxes to get ready for results
-  goog.dom.removeChildren(this.foundByNameList_);
+  this.clearResults_();
   goog.dom.removeChildren(document.getElementById("previewCharacterDetails"));
 
   if(name.length !== 0) {

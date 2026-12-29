@@ -165,6 +165,42 @@ describe('Find by name results', function () {
       expect(status.textContent).to.equal('');
       expect(announced()).to.equal(message);
     });
+
+    it('should move the focus to the search input when a pending search removes the focused result', function () {
+      var dialogElement = action.getDialog().getElement();
+      action.dialog_ = { getElement: function () { return dialogElement; }, dispose: function () {} };
+      var send = sinon.stub(goog.net.XhrIo, 'send');
+      try {
+        var results = showResults();
+        var nameInput = document.getElementById('searchName');
+        nameInput.value = 'pound';
+        nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+        // The user reaches the old results before the search starts.
+        utils.focus(results[0]);
+        clock.tick(500);
+
+        sinon.assert.calledOnce(send);
+        expect(cells().length).to.equal(0);
+        expect(document.activeElement).to.equal(nameInput);
+      } finally {
+        send.restore();
+      }
+    });
+
+    it('should move the focus to the search input when late results replace the focused result', function () {
+      utils.focus(showResults()[1]);
+      search(RESULTS.slice(0, 2));
+
+      expect(cells().length).to.equal(2);
+      expect(document.activeElement).to.equal(document.getElementById('searchName'));
+    });
+
+    it('should not take the focus from outside the results when they are replaced', function () {
+      showResults();
+      utils.focus(removeButton);
+      search(RESULTS);
+      expect(document.activeElement).to.equal(removeButton);
+    });
   });
 
   describe('keyboard', function () {
