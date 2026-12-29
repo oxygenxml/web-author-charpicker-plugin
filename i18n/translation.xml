@@ -148,4 +148,52 @@
     <val lang="nl_NL">Geen resultaten gevonden</val>
     <val lang="zh_CN">未找到结果</val>
   </key>
+  <key distribution="webauthor" value="SEARCH_RESULTS_">
+    <comment>Name read by screen readers for the list of characters found when searching by name</comment>
+    <val lang="en_US">Search results</val>
+    <val lang="de_DE">Suchergebnisse</val>
+    <val lang="fr_FR">Résultats de la recherche</val>
+    <val lang="ja_JP">検索結果</val>
+    <val lang="nl_NL">Zoekresultaten</val>
+    <val lang="zh_CN">搜索结果</val>
+  </key>
+  <key distribution="webauthor" value="SEARCH_RESULTS_INSTRUCTIONS_">
+    <comment>Keyboard instructions for the character search results grid.</comment>
+    <val lang="en_US">Use arrow keys to navigate. Press Enter or Space to add a character to the characters to insert.</val>
+    <val lang="de_DE">Navigieren Sie mit den Pfeiltasten. Drücken Sie die Eingabetaste oder die Leertaste, um ein Zeichen zu den einzufügenden Zeichen hinzuzufügen.</val>
+    <val lang="fr_FR">Utilisez les flèches pour naviguer. Appuyez sur Entrée ou Espace pour ajouter un caractère aux caractères à insérer.</val>
+    <val lang="ja_JP">矢印キーで移動します。Enterキーまたはスペースキーを押すと、挿入する文字に追加されます。</val>
+    <val lang="nl_NL">Gebruik de pijltoetsen om te navigeren. Druk op Enter of de spatiebalk om een teken toe te voegen aan de in te voegen tekens.</val>
+    <val lang="zh_CN">使用方向键导航。按 Enter 键或空格键将字符添加到待插入的字符中。</val>
+  </key>
+  <key distribution="webauthor" value="CHARACTERS_FOUND_">
+    <comment>Message read by screen readers after searching for characters by name. {$COUNT} is the
+      number of characters found.</comment>
+    <val lang="en_US">Characters found: {$COUNT}</val>
+    <val lang="de_DE">Gefundene Zeichen: {$COUNT}</val>
+    <val lang="fr_FR">Caractères trouvés : {$COUNT}</val>
+    <val lang="ja_JP">見つかった文字：{$COUNT}</val>
+    <val lang="nl_NL">Gevonden tekens: {$COUNT}</val>
+    <val lang="zh_CN">找到的字符：{$COUNT}</val>
+  </key>
+  <key distribution="webauthor" value="CHARACTER_ADDED_">
+    <comment>Message read by screen readers when a character is added to the characters to be
+      inserted. {$NAME} is the name of the character.</comment>
+    <val lang="en_US">{$NAME} added</val>
+    <val lang="de_DE">{$NAME} hinzugefügt</val>
+    <val lang="fr_FR">{$NAME} ajouté</val>
+    <val lang="ja_JP">{$NAME}を追加しました</val>
+    <val lang="nl_NL">{$NAME} toegevoegd</val>
+    <val lang="zh_CN">已添加 {$NAME}</val>
+  </key>
+  <key distribution="webauthor" value="CHARACTER_REMOVED_">
+    <comment>Message read by screen readers when the last character is removed from the characters
+      to be inserted. {$NAME} is the name of the character.</comment>
+    <val lang="en_US">{$NAME} removed</val>
+    <val lang="de_DE">{$NAME} entfernt</val>
+    <val lang="fr_FR">{$NAME} supprimé</val>
+    <val lang="ja_JP">{$NAME}を削除しました</val>
+    <val lang="nl_NL">{$NAME} verwijderd</val>
+    <val lang="zh_CN">已删除 {$NAME}</val>
+  </key>
 </translation>

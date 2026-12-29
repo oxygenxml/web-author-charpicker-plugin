@@ -1,10 +1,23 @@
 describe('CharPicker test', function() {
 
+  var toolbarButton;
+  var action;
+
+  beforeEach(function () {
+    // The recent characters menu, created by init(), needs the toolbar button of the action.
+    toolbarButton = charpickerTestUtils.addToolbarButton();
+  });
+
+  afterEach(function () {
+    action.dispose();
+    toolbarButton.remove();
+  });
+
   it('should schedule insert character text', function () {
 
     var actionsExecutor = mockActionsExecutor();
     var editor = mockEditor(actionsExecutor);
-    var action = new InsertFromMenuAction(editor);
+    action = new InsertFromMenuAction(editor);
     action.init();
 
     action.insertCharacters_("a");

@@ -74,6 +74,11 @@
     outline: none;
     vertical-align: top;
 }
+#simplePickerGrid .goog-flat-button:focus-visible {
+    outline: 2px solid #1668b8;
+    outline-offset: -2px;
+    background-color: #d6e9f8;
+}
 #simplePickerGrid {
     overflow: hidden;
     height: auto;
@@ -297,6 +302,26 @@
 }
 
 .characterListSymbol:hover, .characterListSymbol.charp-selected {
+    background-color: #d6e9f8;
+}
+
+.characterListSymbol:focus {
+    outline: none;
+}
+
+/* Read by screen readers, not shown. */
+.charp-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.characterListSymbol:focus-visible {
+    outline: 2px solid #1668b8;
+    outline-offset: -2px;
     background-color: #d6e9f8;
 }
 
