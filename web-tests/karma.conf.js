@@ -7,6 +7,7 @@ module.exports = function(config) {
      '../target/war/app/*.js',
      'init.js',
       '../web/*.js',	
+      'tests/helpers.js',
       'tests/test_*.js',
     ],
 
