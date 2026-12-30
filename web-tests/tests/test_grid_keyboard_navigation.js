@@ -1,5 +1,5 @@
 describe('GridKeyboardNavigation', function () {
-  var utils = charpickerTestUtils;
+  var utils = CharpickerTestUtils;
   var keys = utils.KeyCodes;
 
   var style;

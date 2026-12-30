@@ -1,5 +1,5 @@
 describe('Find by name results', function () {
-  var utils = charpickerTestUtils;
+  var utils = CharpickerTestUtils;
   var keys = utils.KeyCodes;
 
   var EURO = '€';

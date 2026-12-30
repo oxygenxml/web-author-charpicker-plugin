@@ -5,7 +5,7 @@ describe('CharPicker test', function() {
 
   beforeEach(function () {
     // The recent characters menu, created by init(), needs the toolbar button of the action.
-    toolbarButton = charpickerTestUtils.addToolbarButton();
+    toolbarButton = CharpickerTestUtils.addToolbarButton();
   });
 
   afterEach(function () {
