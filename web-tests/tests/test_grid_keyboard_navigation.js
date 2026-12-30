@@ -108,6 +108,16 @@ describe('GridKeyboardNavigation', function () {
     expect(focusedIndex()).to.equal(6);
   });
 
+  it('should leave Down on the last row to an enclosing menu', function () {
+    var parentListener = sinon.stub();
+    parent.addEventListener('keydown', parentListener);
+    utils.focus(cells[6]);
+
+    expect(utils.pressKeyOnFocused(keys.DOWN).defaultPrevented).to.equal(false);
+    sinon.assert.calledOnce(parentListener);
+    expect(focusedIndex()).to.equal(6);
+  });
+
   it('should move to the ends of the row with Home and End', function () {
     utils.focus(cells[4]);
     utils.pressKeyOnFocused(keys.HOME);

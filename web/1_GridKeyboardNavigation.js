@@ -113,6 +113,9 @@ class GridKeyboardNavigation {
         } else if (rowEnd < count - 1) {
           // The row below is shorter and has no cell on this column.
           next = count - 1;
+        } else {
+          // Nothing below in the grid, an enclosing menu may have more items.
+          return;
         }
         break;
       case keyCodes.HOME:

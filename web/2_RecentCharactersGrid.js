@@ -14,14 +14,6 @@ var RecentCharactersGrid = function (displayDialog, insertCharactersFn) {
 };
 goog.inherits(RecentCharactersGrid, goog.ui.PopupMenu);
 
-/**
- * The keys handled by the grid.
- * @private
- */
-RecentCharactersGrid.KeyCodes_ = {
-  TAB: 9, ENTER: 13, ESC: 27, SPACE: 32, END: 35, HOME: 36, LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40
-};
-
 RecentCharactersGrid.prototype.addMoreSymbolsButton_ = function (displayDialog) {
   var moreSymbols = new goog.ui.MenuItem(tr(msgs.MORE_SYMBOLS_) + '...');
   this.addChild(moreSymbols, true);
@@ -64,8 +56,11 @@ RecentCharactersGrid.prototype.addGridContainer_ = function () {
   });
   var gEvents = goog.events.EventType;
   goog.events.listen(this.recentCharactersGrid_, gEvents.CLICK, this.quickInsertCharFromGrid_.bind(this));
-  goog.events.listen(this.recentCharactersGrid_, gEvents.KEYDOWN, this.handleGridKeyDown_.bind(this));
-  goog.events.listen(this.recentCharactersGrid_, 'focusin',this.handleGridFocusIn_.bind(this));
+  this.gridNavigation_ = new GridKeyboardNavigation(this.recentCharactersGrid_, 'char-select-button', {
+    onActivate: this.insertFromKeyboard_.bind(this),
+    // Drop the highlight of "More symbols".
+    onFocus: this.setHighlightedIndex.bind(this, -1)
+  });
   parentElement.insertBefore(this.recentCharactersGrid_, moreSymbolsButton);
 };
 
@@ -74,7 +69,6 @@ RecentCharactersGrid.prototype.showRecentGrid = function () {
   this.displayRecentCharacters_(characters);
   // Remember where the focus was, to give it back when the menu is closed from the keyboard.
   this.focusedBeforeShow_ = document.activeElement;
-  this.lastGridColumn_ = 0;
   this.showAtElement(
     this.charPickerToolbarButton_,
     goog.positioning.Corner.BOTTOM_START);
@@ -98,131 +92,24 @@ RecentCharactersGrid.prototype.hideAndRestoreFocus_ = function () {
 };
 
 /**
- * @return {number} The number of cells on the first row of the grid.
+ * Insert a character from the keyboard.
+ * @param {Element} cell The grid cell of the character.
  * @private
  */
-RecentCharactersGrid.prototype.getGridColumnCount_ = function () {
-  var cells = this.recentCharactersGrid_.children;
-  var count = 0;
-  while (count < cells.length && cells[count].offsetTop === cells[0].offsetTop) {
-    count++;
-  }
-  return count || 1;
+RecentCharactersGrid.prototype.insertFromKeyboard_ = function (cell) {
+  // Inserting moves the focus to the editor, so close the menu instead of leaving it open
+  // without focus. A mouse user can keep clicking cells, a keyboard user could not reach them.
+  this.insertCharacters_([cell.textContent]);
+  this.announceInsertedCharacter_(cell);
+  this.hide();
 };
 
 /**
- * Move the focus to a cell of the grid.
- * @param {number} index The index of the cell.
- * @private
- */
-RecentCharactersGrid.prototype.focusGridCell_ = function (index) {
-  var cell = this.recentCharactersGrid_.children[index];
-  if (cell) {
-    this.lastGridColumn_ = index % this.getGridColumnCount_();
-    cell.focus();
-  }
-};
-
-/**
- * Keep a single cell in the tab order (the focused one) and drop the highlight of "More symbols".
- * @param {goog.events.BrowserEvent} e The focusin event.
- * @private
- */
-RecentCharactersGrid.prototype.handleGridFocusIn_ = function (e) {
-  if (goog.dom.classlist.contains(e.target, 'goog-flat-button')) {
-    var cells = this.recentCharactersGrid_.children;
-    for (var i = 0; i < cells.length; i++) {
-      cells[i].tabIndex = cells[i] === e.target ? 0 : -1;
-    }
-    this.setHighlightedIndex(-1);
-  }
-};
-
-/**
- * Keyboard navigation inside the grid.
- * @param {goog.events.BrowserEvent} e The keydown event.
- * @private
- */
-RecentCharactersGrid.prototype.handleGridKeyDown_ = function (e) {
-  var cells = this.recentCharactersGrid_.children;
-  var index = Array.prototype.indexOf.call(cells, e.target);
-  if (index === -1) {
-    return;
-  }
-  var keyCodes = RecentCharactersGrid.KeyCodes_;
-  var isTab = e.keyCode === keyCodes.TAB && !e.ctrlKey && !e.altKey && !e.metaKey;
-  var isGridBoundary = (e.keyCode === keyCodes.HOME || e.keyCode === keyCodes.END) &&
-    e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey;
-  if ((e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) && !isTab && !isGridBoundary) {
-    return;
-  }
-  var count = cells.length;
-  var cols = this.getGridColumnCount_();
-  var rowStart = index - index % cols;
-  var rowEnd = Math.min(rowStart + cols - 1, count - 1);
-  var step = getComputedStyle(this.recentCharactersGrid_).direction === 'rtl' ? -1 : 1;
-  var next = index;
-
-  switch (e.keyCode) {
-    case keyCodes.RIGHT:
-      next = index + step;
-      break;
-    case keyCodes.LEFT:
-      next = index - step;
-      break;
-    case keyCodes.UP:
-      next = index - cols;
-      break;
-    case keyCodes.DOWN:
-      if (index + cols < count) {
-        next = index + cols;
-      } else if (rowEnd < count - 1) {
-        // The last row is shorter.
-        next = count - 1;
-      } else {
-        // Leave the grid, to the "More symbols" item.
-        this.getKeyEventTarget().focus();
-        this.setHighlightedIndex(0);
-      }
-      break;
-    case keyCodes.HOME:
-      next = e.ctrlKey ? 0 : rowStart;
-      break;
-    case keyCodes.END:
-      next = e.ctrlKey ? count - 1 : rowEnd;
-      break;
-    case keyCodes.ENTER:
-    case keyCodes.SPACE:
-      // Inserting moves the focus to the editor, so close the menu instead of leaving it open
-      // without focus. A mouse user can keep clicking cells, a keyboard user could not reach them.
-      this.insertCharacters_([e.target.textContent]);
-      this.announceInsertedCharacter_(e.target);
-      this.hide();
-      break;
-    case keyCodes.TAB:
-      this.hideAndRestoreFocus_();
-      e.stopPropagation();
-      return;
-    case keyCodes.ESC:
-      this.hideAndRestoreFocus_();
-      break;
-    default:
-      return;
-  }
-  // The key was handled here, keep it away from the menu and from the editor.
-  e.preventDefault();
-  e.stopPropagation();
-  if (next !== index && next >= 0 && next < count) {
-    this.focusGridCell_(next);
-  }
-};
-
-/**
- * Keys pressed while the focus is on the menu itself ("More symbols" item).
+ * Keys pressed on the "More symbols" item, and those which the grid does not handle.
  * @override
  */
 RecentCharactersGrid.prototype.handleKeyEventInternal = function (e) {
-  var keyCodes = RecentCharactersGrid.KeyCodes_;
+  var keyCodes = goog.events.KeyCodes;
   if (e.ctrlKey || e.altKey || e.metaKey || (e.shiftKey && e.keyCode !== keyCodes.TAB)) {
     return false;
   }
@@ -234,13 +121,14 @@ RecentCharactersGrid.prototype.handleKeyEventInternal = function (e) {
     this.hideAndRestoreFocus_();
     return true;
   }
-  var count = this.recentCharactersGrid_ ? this.recentCharactersGrid_.children.length : 0;
-  if (e.keyCode === keyCodes.UP && count) {
-    // Back to the last row of the grid, on the column the user left from.
-    var cols = this.getGridColumnCount_();
-    var lastRowStart = Math.floor((count - 1) / cols) * cols;
-    this.focusGridCell_(Math.min(lastRowStart + (this.lastGridColumn_ || 0), count - 1));
+  if (e.keyCode === keyCodes.UP) {
+    // Back to the character the user left from, which is still the tab stop of the grid.
+    this.recentCharactersGrid_.querySelector('[tabindex="0"]').focus();
     return true;
+  }
+  if (e.keyCode === keyCodes.DOWN) {
+    // Leave the grid, the menu highlights "More symbols".
+    this.getKeyEventTarget().focus();
   }
   return RecentCharactersGrid.superClass_.handleKeyEventInternal.call(this, e);
 };
@@ -309,14 +197,11 @@ RecentCharactersGrid.prototype.displayRecentCharacters_ = function (characters) 
 
   /* Add the characters to the container */
   var usedCharactersTitles = getUsedCharsTitles();
-  var isFirst = true;
   for (var character of characters) {
     var tooltip = this.getToolTip_(character, usedCharactersTitles);
     var name = this.getCharacterName_(character, usedCharactersTitles);
     var cell = goog.dom.createDom(
       'div', { className: 'goog-inline-block goog-flat-button char-select-button',
-        // Only one cell is in the tab order, the others are reached with the arrow keys.
-        tabIndex: isFirst ? 0 : -1,
         'role': 'menuitem',
         'title' : tooltip
       },
@@ -328,8 +213,8 @@ RecentCharactersGrid.prototype.displayRecentCharacters_ = function (characters) 
       cell.setAttribute('data-char-name', name);
     }
     this.recentCharactersGrid_.appendChild(cell);
-    isFirst = false;
   }
+  this.gridNavigation_.refresh();
 };
 
 /**
