@@ -71,3 +71,9 @@ var defaultRecentCharacterNames = {
  * @type {string}
  */
 var readOnlyInputId = 'special_characters';
+
+/**
+ * The id of the element whose text changes are announced by screen readers.
+ * @type {string}
+ */
+var charPickerStatusId = 'charpicker-status';

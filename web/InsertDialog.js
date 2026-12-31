@@ -43,11 +43,10 @@ function getNameInput() {
 }
 
 /**
- * Display details about the currently hovered symbol.
- * @param e
+ * Display details about a symbol from the "find by name" results.
+ * @param {Element} target The element of the symbol.
  */
-function updateCharPreviewInternal(e) {
-  var target = e.target;
+function updateCharPreviewInternal(target) {
   var symbol = target.textContent;
   var symbolCode = target.getAttribute('data-symbol-hexcode');
   var symbolName = target.getAttribute('data-symbol-name');
@@ -70,18 +69,42 @@ function updateCharPreviewInternal(e) {
  */
 function updateCharPreview(e) {
   if(goog.dom.classlist.contains(e.target, 'characterListSymbol')) {
-    updateCharPreviewInternal(e);
+    updateCharPreviewInternal(e.target);
     // If update triggered with a click, also add the character to be inserted.
     if (e.type === goog.events.EventType.CLICK) {
-      var symbol = e.target.textContent;
-      charsToBeInserted.push(symbol);
-      var title = e.target.getAttribute('data-symbol-name');
-      if(title) {
-        charsToBeInsertedTitles['\'' + symbol + '\''] = title;
-      }
-      var insertedCharactersInput = document.getElementById(readOnlyInputId);
-      insertedCharactersInput.value += symbol;
-      insertedCharactersInput.focus();    
+      addCharToBeInserted(e.target).focus();
     }
   }
+}
+
+/**
+ * Make screen readers announce a message, without moving the focus.
+ * @param {string} message The message to announce.
+ */
+function announceCharPickerStatus(message) {
+  var status = document.getElementById(charPickerStatusId);
+  if (status) {
+    // Empty it first, so the same message is announced again when it is repeated.
+    status.textContent = '';
+    setTimeout(function () {
+      status.textContent = message;
+    }, 50);
+  }
+}
+
+/**
+ * Add a symbol from the "find by name" results to the characters to be inserted.
+ * @param {Element} target The element of the symbol.
+ * @return {Element} The input which previews the characters to be inserted.
+ */
+function addCharToBeInserted(target) {
+  var symbol = target.textContent;
+  charsToBeInserted.push(symbol);
+  var title = target.getAttribute('data-symbol-name');
+  if(title) {
+    charsToBeInsertedTitles['\'' + symbol + '\''] = title;
+  }
+  var insertedCharactersInput = document.getElementById(readOnlyInputId);
+  insertedCharactersInput.value += symbol;
+  return insertedCharactersInput;
 }
